@@ -1,0 +1,16 @@
+*.[pP][dD][fF]
+*.py
+*.pyc
+__pycache__/
+*.zip
+*.log
+*.tmp
+.env*
+node_modules/
+_site/
+work/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

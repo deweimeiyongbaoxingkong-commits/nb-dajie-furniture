@@ -24,12 +24,14 @@ jobs:
         with:
           node-version: 24
       - name: 校验产品、图片与站内路径
-        run: node scripts/check.mjs
+        run: |
+          node scripts/catalog.mjs
+          node scripts/check.mjs
       - uses: actions/configure-pages@v5
       - name: 仅打包站点文件
         run: |
           mkdir _site
-          cp index.html .nojekyll _site/
+          cp index.html catalog.html .nojekyll _site/
           cp -R js css assets _site/
       - uses: actions/upload-pages-artifact@v4
         with:

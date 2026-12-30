@@ -19,7 +19,7 @@ function scan(file) {
     files.set('./'+file,stat.size);
   }
 }
-['index.html','.nojekyll','css','js','assets'].forEach(scan);
+['index.html','catalog.html','.nojekyll','css','js','assets'].forEach(scan);
 assert.equal(files.get('./.nojekyll'),0);
 const html=read('index.html');
 const source=[...files.keys()].filter(x=>/\.(js|html|css)$/.test(x)).map(read).join('\n');
@@ -36,7 +36,11 @@ assert.equal(brand.english,'NINGBO DAJIE OFFICE FURNITURE');
 assert.equal(brand.phone,'18888652072');
 assert(html.includes('<title>'+brand.name));
 assert(html.includes('content="'+brand.name+'"'));
-assert(html.includes('href="'+brand.favicon+'"'));
+assert(!brand.logo && !brand.favicon && !/assets\/brand\/|\.brand img/.test(source),'请保持纯文字品牌名称');
+const catalog=read('catalog.html');
+assert.equal((catalog.match(/<article /g)||[]).length,products.length);
+assert(!catalog.includes('<script') && html.includes('href="./catalog.html"'));
+for(const p of products)assert(catalog.includes('id="'+p.id+'"') && catalog.includes('src="'+p.thumb+'"') && catalog.includes('href="'+p.images[0]+'"'),p.id);
 assert(html.includes('content="'+data.shareImage+'"'));
 assert(html.includes('href="'+slides[0].image+'"'));
 const phones=source.match(/(?<!\d)1[3-9]\d{9}(?!\d)/g);
@@ -48,7 +52,7 @@ function exists(file){
   assert(file.startsWith('./') && !file.includes('..') && !file.includes('\\') && files.has(file),'无效的本地路径 '+file);
   used.add(file);
 }
-for(const [,file] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+for(const [,file] of (html+catalog).matchAll(/(?:src|href)="([^"]+)"/g)){
   if(!file.startsWith('#')&&!file.startsWith('tel:'))exists(file);
 }
 for(const [,file] of source.matchAll(/url\(\s*["']?([^"')\s]+)/g))exists(file);

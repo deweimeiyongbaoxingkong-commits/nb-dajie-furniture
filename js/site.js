@@ -1,15 +1,17 @@
 (() => {
   'use strict';
   const data = window.SITE_DATA;
+  if (!data) return;
   const {brand:b, navigation, categories, products, slides, scenes} = data;
   const $ = (selector, node = document) => node.querySelector(selector);
   const $$ = (selector, node = document) => Array.from(node.querySelectorAll(selector));
   const put = (selector, html) => { $(selector).innerHTML = html; };
-  const pad = n => String(n).padStart(2, '0');
+  const pad = n => n < 10 ? '0' + n : String(n);
   const product = id => products.find(p => p.id === id);
   const short = p => p.model || p.sizes[0] + ' mm';
   const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[m]));
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canObserve = typeof window.IntersectionObserver === 'function';
+  const reduce = !canObserve || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const shapes = {
     search:'<circle cx="10.5" cy="10.5" r="7.6"/><path d="m16 16 5.5 5.5"/>',
     phone:'<path d="M7.4 2.8 5 3C3 3.4 2 5.3 2.6 8.1a18.3 18.3 0 0 0 13.3 13.3c2.8.6 4.7-.4 5.1-2.4l.2-2.4c.1-.7-.3-1.2-1-1.5L16 13.4a1.4 1.4 0 0 0-1.6.5l-1.3 1.7a14 14 0 0 1-4.7-4.7l1.7-1.3c.5-.4.7-1 .5-1.6L8.9 3.8c-.3-.7-.8-1.1-1.5-1Z"/>',
@@ -28,13 +30,13 @@
   const tel = (text=b.phone, cls='') => `<a class="phone ${cls}" href="tel:${b.phone}" aria-label="致电咨询 ${b.phone}">${icon('phone')}${text}</a>`;
   const copyPhone = (text='复制微信号', cls='text-link') => `<button class="${cls}" data-copy>${icon('copy')}${text}</button>`;
   const closeButton = `<button class="close" data-close aria-label="关闭">${icon('close')}</button>`;
-  const brandHTML = `<img alt="" width="52" height="52" src="${b.logo}"><span>${esc(b.name)}<small>${esc(b.english)}</small></span>`;
+  const brandHTML = `<span>${esc(b.name)}<small>${esc(b.english)}</small></span>`;
   const header = $('#header');
   const menu = $('#mega');
-  const nav = Object.entries(navigation);
+  const nav = Object.keys(navigation).map(id => [id,navigation[id]]);
   const catalogLink = (c, image=false) => `<a data-category="${esc(c.name)}" href="#products">${image ? photo(product(c.cover).thumb,c.name) : ''}<span>${esc(c.name)}</span></a>`;
   const navLink = ([id,name]) => `<a href="#${id}">${esc(name)}</a>`;
-  put('.brand', brandHTML);
+  put('#header .brand', brandHTML);
   put('#navigation',nav.map(([id,name]) => id === 'products' ?
     `<a id="menuToggle" aria-controls="mega" aria-expanded="false" href="#products">${name}${icon('down')}</a>` : navLink([id,name])).join(''));
   put('#barActions',`${tel(b.phone,'top-phone')}<button data-search aria-label="搜索产品">${icon('search')}</button><button class="hamburger" data-menu aria-label="打开菜单">${icon('menu')}</button>`);
@@ -63,12 +65,12 @@
   // 首屏只有当前图立即加载。播放、进度与页面可见性共用一个时钟。
   let index=0, paused=reduce, elapsed=0, then=0, visible=true, frame;
   const hero=$('#hero'), duration=8500;
-  put('#scenery',slides.map((s,i)=>`<img ${i?'data-src':'fetchpriority="high" src'}="${s.image}" class="slide" alt="${s.title} · ${s.label}">`).join(''));
+  put('#scenery',slides.map((s,i)=>`<img ${i?'data-src':'fetchpriority="high" src'}="${s.image}" class="slide${i?'':' active'}" alt="${s.title} · ${s.label}">`).join(''));
   put('#heroActions',`<a class="btn paper" data-category="" href="#products">浏览全部产品 ${icon('arrow')}</a>${tel('致电咨询 '+b.phone,'btn outline')}`);
   put('#sequence',`<span id="current"></span><div class="tracks">${slides.map((s,i)=>`<button aria-label="切换到${s.title}" data-slide="${i}"><i></i></button>`).join('')}</div><span>${pad(slides.length)}</span><button id="pause"></button>`);
   put('.scroll-down',icon('scroll'));
   put('#directions',`<button data-step="-1" aria-label="上一张">${icon('left')}</button><button data-step="1" aria-label="下一张">${icon('right')}</button>`);
-  const tracks=$$('.tracks button'), images=$$('.slide');
+  const tracks=$$('.tracks button'), images=$$('#scenery .slide');
   function setImage(i){
     const img=images[i];
     if(!img.src)img.src=img.dataset.src;
@@ -87,7 +89,7 @@
     });
     put('#current',pad(index+1));
     put('#headline',`<div class="hero-copy"><button class="hero-meta" data-product="${p.id}">${p.model} <span></span> ${s.label}</button><h1>${s.title}</h1><p>${s.description}</p></div>`);
-    if(!paused && !navigator.connection?.saveData){
+    if(!paused && !(navigator.connection && navigator.connection.saveData)){
       const next=(index+1)%slides.length;
       setTimeout(()=>setImage(next),2800);
     }
@@ -111,7 +113,7 @@
   $('#pause').onclick=()=>{paused=!paused;clock();};
   showSlide(0);clock();
   document.addEventListener('visibilitychange',clock);
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;clock();}).observe(hero);
+  if(canObserve)new IntersectionObserver(([e])=>{visible=e.isIntersecting;clock();}).observe(hero);
   let touch;
   hero.addEventListener('touchstart',e=>{touch=e.touches[0];},{passive:true});
   hero.addEventListener('touchend',e=>{
@@ -190,6 +192,32 @@
   }
   quick.oninput=results;
   quick.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){$('#search').close();filter('','',quick.value);}};
+  // 没有原生 dialog 的旧版 WebView 仍能逐层打开和关闭详情及询价。
+  const stack=[];
+  $$('dialog').forEach(el=>{
+    if(typeof el.showModal==='function' && typeof el.close==='function')return;
+    el.classList.add('basic-dialog');
+    el.setAttribute('role','dialog');
+    el.setAttribute('aria-modal','true');
+    el.showModal=()=>{
+      stack.push(el);
+      el.style.zIndex=100+stack.length;
+      el.setAttribute('open','');
+      el.open=true;
+      const button=$('[data-close]',el);
+      if(button)button.focus();
+    };
+    el.close=()=>{
+      if(!el.open)return;
+      stack.splice(stack.indexOf(el),1);
+      el.open=false;
+      el.removeAttribute('open');
+      el.dispatchEvent(new Event('close'));
+    };
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && stack.length)stack[stack.length-1].close();
+  });
   function showDialog(id){
     mega(false);
     const el=$(id);
@@ -216,7 +244,7 @@
   function detail(p){
     chosen=p;
     const related=products.filter(x=>x.thumb===p.thumb && x.name===p.name);
-    const sizes=p.sizes.map((t,i)=>specSize(p,i).replaceAll('×',' × '));
+    const sizes=p.sizes.map((t,i)=>specSize(p,i).replace(/×/g,' × '));
     put('#detail',`<div class="dialog-bar"><span>${p.series}　/　${p.category}</span>${closeButton}</div>
       <div class="detail-body"><div class="gallery">
       <div class="large"><img id="mainPhoto" src="${p.images[0]}" alt="${p.name} ${short(p)}">
@@ -271,7 +299,7 @@
         const start=performance.now();
         function count(t){
           const v=Math.max(0,Math.min(1,(t-start)/1250));
-          $$('[data-amount]').forEach(n=>n.textContent=Math.round(Number(n.dataset.amount)*(1-(1-v)**3)));
+          $$('[data-amount]').forEach(n=>n.textContent=Math.round(Number(n.dataset.amount)*(1-Math.pow(1-v,3))));
           if(v<1)requestAnimationFrame(count);
         }
         requestAnimationFrame(count);
@@ -292,7 +320,7 @@
     <div><h3>产品中心</h3><div class="footer-cats">${categories.map(c=>catalogLink(c)).join('')}</div></div>
     <div><h3>了解大杰</h3>${nav.slice(1).map(navLink).join('')}</div>
     <div><h3>服务热线 / 微信</h3>${tel()}${copyPhone('复制号码')}<button data-inquire="需求留言" class="text-link">在线留言 ${icon('arrow')}</button></div>
-    </div><div class="legal"><span>© ${new Date().getFullYear()} ${esc(b.name)} 版权所有</span><a href="#top">返回顶部 ${icon('up')}</a></div></div>`);
+    </div><div class="legal"><span>© ${new Date().getFullYear()} ${esc(b.name)} 版权所有</span><a href="./catalog.html">简版产品目录</a><a href="#top">返回顶部 ${icon('up')}</a></div></div>`);
   put('#tools',`<div>${tel('')}<span>致电咨询　${b.phone}</span></div>
     <div><button data-copy aria-label="复制微信号 ${b.phone}">${icon('wechat')}</button><span>点击复制微信号　${b.phone}</span></div>
     <div><button data-inquire="需求留言" aria-label="在线需求留言">${icon('message')}</button><span>在线需求留言</span></div>
@@ -320,14 +348,20 @@
     ($$('dialog[open]').pop()||document.body).append(node);
     node.focus();node.select();
     let ok=false;
-    try {ok=document.execCommand('copy');} catch {}
+    try {ok=document.execCommand('copy');} catch (error) {}
     node.remove();
     return ok;
   }
-  async function copy(text,message){
-    try {await navigator.clipboard.writeText(text);}
-    catch {if(!fallbackCopy(text)){window.prompt('请长按或选中复制',text);return;}}
-    toast(message);
+  function copy(text,message){
+    function manual(){
+      if(fallbackCopy(text))toast(message);
+      else window.prompt('请长按或选中复制',text);
+    }
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=>toast(message),manual);
+      } else manual();
+    } catch (error){manual();}
   }
   // 纯静态站点将内容交给用户的微信或短信应用，页面不保存联系方式。
   function inquire(kind){
@@ -406,4 +440,11 @@
       document.body.append($('#toast',el));
     }
   }));
+  // 脚本与数据均准备好后才替换可直接浏览的静态首屏。
+  $('#interactive').hidden=false;
+  $('#firstView').remove();
+  if(location.hash.length>1){
+    const anchor=document.getElementById(location.hash.slice(1));
+    if(anchor)anchor.scrollIntoView();
+  }
 })();

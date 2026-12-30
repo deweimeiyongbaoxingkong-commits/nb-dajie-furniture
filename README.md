@@ -9,10 +9,11 @@
 在仓库根目录用 Node.js 22 或 24 执行以下命令，无需安装任何依赖。
 
 ```sh
+node scripts/catalog.mjs
 node scripts/check.mjs
 ```
 
-脚本核对站内链接、品牌、电话、图片尺寸及体积、产品与场景引用，再启动临时本地服务器，逐个请求待发布文件并校验 HTTP 200 和字节数。结束时自动关闭临时服务器。
+第一条命令从产品数据生成 `catalog.html`。这个简版目录在浏览器无法运行脚本时仍可浏览，按品类跳转、看图、核对型号尺寸和打电话。第二条命令核对站内链接、品牌、电话、图片尺寸及体积、产品与场景引用，再启动临时本地服务器，逐个请求待发布文件并校验 HTTP 200 和字节数。结束时自动关闭临时服务器。
 
 ## 修改基础配置
 
@@ -20,7 +21,7 @@ node scripts/check.mjs
 
 | 配置 | 用处 |
 | --- | --- |
-| `brand` | 中英文名称、号码、图标路径、城市、展厅说明和品牌介绍 |
+| `brand` | 中英文名称、号码、城市、展厅说明和品牌介绍 |
 | `navigation` | 顶部和移动端导航，键对应页面锚点 |
 | `categories` | 品类顺序、名称、菜单配图所引用的产品 ID |
 | `slides` | 轮播图片、文案和型号入口 |
@@ -29,9 +30,7 @@ node scripts/check.mjs
 | `cases`、`crafts` | 空间配套示例、工艺说明及其关联产品 |
 | `products` | 全部产品、图片、尺寸与来源页码 |
 
-导航中的电话、复制操作、询价、短信、预约、页脚均读取 `brand.phone`。用于搜索引擎、社交分享和无脚本环境的静态信息在 `index.html` 的头部和 `noscript` 中保留副本。替换名称、号码、分享图、首张轮播图或页签图标路径时需同步修改这些副本。变更固定品牌和电话时，须同时更新自检脚本的期望值。
-
-当前使用按大杰首字母制作的临时 DJ 字标，官方标志和准确展厅地址未随画册提供。拿到正式图标后，可直接覆盖 `assets/brand/dajie.png` 和 `assets/brand/favicon.png`。前者使用透明背景的单色图，深色区域自动反白。完整横版标志需要同步调整 `js/site.js` 中的 `brandHTML` 和 `css/base.css` 中的 `.brand` 样式。
+导航中的电话、复制操作、询价、短信、预约、页脚均读取 `brand.phone`。全站使用纯文字公司名称。用于搜索引擎、社交分享和无脚本环境的静态信息在 `index.html` 的头部和 `#firstView` 中保留副本。替换名称、号码、分享图、首张轮播图或文案时应同步修改。变更固定品牌和电话时，须同时更新自检脚本的期望值。展厅确切地址待提供。
 
 ## 新增或更换产品
 
@@ -65,4 +64,4 @@ node scripts/check.mjs
 
 公开仓库名为 `nb-dajie-furniture`。首次部署时在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。将本项目整体推送到 `main`，务必带上隐藏的 `.github/workflows/deploy.yml` 与空的 `.nojekyll`。若首次推送发生在启用 Pages 之前，可在 **Actions → Deploy GitHub Pages → Run workflow** 选择 `main` 手动运行一次。
 
-后续推送到 `main` 会自动自检。只有检查通过后才将 `index.html`、`.nojekyll`、`css/`、`js/` 和 `assets/` 打包交给 Pages。原始画册、提取脚本、说明文档与自检脚本均不进入线上站点。最终网址以工作流的 `github-pages` 环境链接为准。
+后续推送到 `main` 会自动生成简版目录并自检。只有检查通过后才将 `index.html`、`catalog.html`、`.nojekyll`、`css/`、`js/` 和 `assets/` 打包交给 Pages。原始画册、提取脚本、说明文档与自检脚本均不进入线上站点。最终网址以工作流的 `github-pages` 环境链接为准。

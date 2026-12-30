@@ -4,8 +4,6 @@ window.SITE_DATA = {
     "name": "宁波大杰办公家具",
     "english": "NINGBO DAJIE OFFICE FURNITURE",
     "phone": "18888652072",
-    "logo": "./assets/brand/dajie.png",
-    "favicon": "./assets/brand/favicon.png",
     "city": "浙江宁波",
     "showroom": "展厅实行预约参观，请提前联系确认到访时间与路线。",
     "about": "宁波大杰办公家具立足浙江宁波，为企业提供办公家具选型与空间配套服务。从独立办公室到团队工位，我们根据场地尺寸、使用人数和收纳需求，协助您选定系列、规格与配色。"
